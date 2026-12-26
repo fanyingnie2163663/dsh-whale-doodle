@@ -1,0 +1,5 @@
+# 肥鱼涂鸦本（Whale Doodle）bundle patch：只挂载主机端纯只读插件行；前端面板通过 package.json dsh.client 加载。
+# lib/index.js 导出 inject = []，所有宿主服务按需探测与优雅降级，0 Agent 工具，零写盘权限。
+- insert:
+    - id: whale-doodle
+      name: dsh-whale-doodle

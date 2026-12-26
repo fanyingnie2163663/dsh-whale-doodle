@@ -1,0 +1,78 @@
+{
+  "name": "dsh-whale-doodle",
+  "version": "0.2.0",
+  "description": "肥鱼涂鸦本（Whale Doodle）：把大肥鱼（AI）操控电脑和浏览器的操作轨迹变成可爱蜡笔涂鸦画展、现场作画回放与美术馆战报收藏卡，纯只读、0 隐私泄露、0 Agent 工具。",
+  "license": "MIT",
+  "author": "fanyingnie",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fanyingnie2163663/dsh-whale-doodle.git"
+  },
+  "homepage": "https://github.com/fanyingnie2163663/dsh-whale-doodle#readme",
+  "bugs": {
+    "url": "https://github.com/fanyingnie2163663/dsh-whale-doodle/issues"
+  },
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "assets",
+    "client.js",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.cjs",
+    "check": "node scripts/verify.cjs --syntax-only",
+    "test": "node --test test/*.test.js",
+    "verify": "node scripts/verify.cjs",
+    "verify:coverage": "node scripts/verify.cjs --coverage",
+    "smoke": "node scripts/smoke-dsh.mjs"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "whale",
+    "doodle",
+    "computer-use",
+    "cua",
+    "visualization",
+    "cordis"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh": ">=0.1.5-alpha.1 <0.2.0 || >=0.2.0-0 <0.3.0 || >=0.3.0-rc.1 <0.4.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "dsh": ">=0.1.5-alpha.1 <0.2.0 || >=0.2.0-0 <0.3.0 || >=0.3.0-rc.1 <0.4.0"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "kind": "plugin",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    },
+    "capabilities": [
+      "fs:read",
+      "network:ingress",
+      "sessions:read"
+    ],
+    "labels": []
+  }
+}
