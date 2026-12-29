@@ -1,6 +1,6 @@
 # 架构速览（ARCHITECTURE）
 
-> 肥鱼涂鸦本（`dsh-whale-doodle`）v0.2.0 — 把大肥鱼（AI）操控电脑和浏览器的轨迹变成绘本手绘涂鸦画展、现场作画回放、社区皮肤换装、5 人设本地模型看图锐评与美术馆藏品战报卡。
+> 肥鱼涂鸦本（`dsh-whale-doodle`）v0.2.1 — 把大肥鱼（AI）操控电脑和浏览器的轨迹变成绘本手绘涂鸦画展、现场作画回放、社区皮肤换装、5 人设本地模型看图锐评与美术馆藏品战报卡（兼容 DSH 0.3 / 0.4）。
 
 ## 定位与红线
 
@@ -28,19 +28,19 @@ flowchart TD
 |---|---|
 | `lib/index.js` | 插件入口，通过 `webServer.register` 挂载 8 条精确路由并注册清理钩子 |
 | `lib/http.js` | 身份围栏（DSH 0.3 Peer / `connection` / 回环 + DNS-Rebinding 防护）；GET 路由严拒非 GET（405）；唯一 POST 路由强制同源 + `application/json`（415）+ 600 KiB 限额（413 + `connection: close`）；二进制响应强制 `nosniff` |
-| `lib/host.js` | 优先 `sessionQuery`；降级直读 `~/.dsh/sessions` 多帧 zstd（线性 O(K) 前瞻、32 MiB 单文件解压上限、拒绝软链） |
-| `lib/adapters.js` | 官方 DSH CUA（31+ method）、社区 CUA（Skydive / Codex CUA / `mcp__cua__*`）、`ego_*` 浏览器自动化统一提取，零明文零截图 |
+| `lib/host.js` | 优先 `sessionQuery`（双兼容 DSH 0.3 扁平结构与 DSH 0.4 `SessionRecord` / `SessionTitleObservationResult` / `SessionLogSnapshot`）；降级直读 `~/.dsh/sessions` 多帧 zstd（线性 O(K) 前瞻、32 MiB 单文件解压上限、拒绝软链） |
+| `lib/adapters.js` | 官方 DSH CUA（双兼容 0.3 与 0.4：`normalized` / `deltaLinesY` / `moveBy` / `toggleMouse` / 字符串 `arguments` / 嵌套 `message` / PTC `subCallId`）、社区 CUA（Skydive / Codex CUA / `mcp__cua__*`）、`ego_*` 浏览器自动化统一提取，零明文零截图 |
 | `lib/curator.js` | 3×3 构图几何（6 大流派）、摸鱼指数与评级、去重差异化离线标题/策展评语/台词与「合体大作」分层聚合 |
 | `lib/skins.js` | 白名单吐出 `assets/whale-{happy,busy,caught,proud}.png`；15s TTL 只读扫描本机社区插件皮肤（拒绝软链、`realpathSync` 包含校验、魔数校验、单文件 `<=2 MiB`、上限 12 个） |
 | `lib/critique.js` | 5 套摸鱼人设 + 并发 2 / 同画作 1.5s 冷却限流 + 400 KiB 图片魔数校验；调用 DSH 0.3 原生 `agentDefaultModel` + `llm.prepareCall` + `attachments.saveImage` + `prepared.stream`（无视觉能力自动降级纯文本） |
 | `lib/routes.js` | `health`、`gallery`、`painting`、`mosaic`、`asset`、`skins`、`skin-asset`、`POST critique` 8 条精确路由 |
 | `assets/` | 4 张原创透明底大肥鱼小画家 PNG 立绘（320×320，已剥离非必要元数据块） |
-| `client.js` | Catmull-Rom 手绘干刷蜡笔/水彩笔触 + 长跳抬笔虚线、4 表情立绘动画 + 一键换装（含本地上传）、5 人设按需锐评与版本化 `localStorage` 缓存、1080×1350 高清 PNG 战报卡导出 |
+| `client.js` | Catmull-Rom 手绘干刷蜡笔/水彩笔触 + 长跳抬笔虚线、DSH 0.4 深浅色实时同步（`body[data-ds-dark-theme]`）与侧边栏图标尺寸自适应（`{ size, active }`）、4 表情立绘动画 + 一键换装（含本地上传）、5 人设按需锐评与版本化 `localStorage` 缓存、1080×1350 高清 PNG 战报卡导出 |
 
 ## 脚本与门禁
 
 | 路径 | 用途 |
 |---|---|
-| `scripts/verify.cjs` | 语法检查（21 文件）+ 全量单元测试（9 文件、67 用例） |
-| `scripts/dev.cjs` | 本地真机预览台（`http://127.0.0.1:7108/`，支持真实本机后端 + Mock 5 人设锐评 + `--emit-preview` 生成内联立绘的 `docs/ui-preview.html`） |
-| `scripts/smoke-dsh.mjs` | 隔离 `$DSH_HOME` 真实 DSH 0.3 端到端冒烟（绝不触碰真实 `~/.dsh`） |
+| `scripts/verify.cjs` | 语法检查（21 文件）+ 全量单元测试（9 文件、75 用例） |
+| `scripts/dev.cjs` | 本地真机预览台（`http://127.0.0.1:7108/`，支持真实本机后端 + Mock 5 人设锐评 + DSH 0.4 深浅色模拟 + `--emit-preview` 生成内联立绘的 `docs/ui-preview.html`） |
+| `scripts/smoke-dsh.mjs` | 隔离 `$DSH_HOME` 真实 DSH 0.3/0.4 端到端冒烟（绝不触碰真实 `~/.dsh`） |

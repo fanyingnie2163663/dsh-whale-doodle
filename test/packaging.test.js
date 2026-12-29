@@ -10,13 +10,17 @@ const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 
 test('package.json：0 第三方依赖、无 fs:write、manifest 与 files 完整', () => {
   assert.equal(pkg.name, 'dsh-whale-doodle')
-  assert.equal(pkg.version, '0.2.0')
+  assert.equal(pkg.version, '0.2.1')
+  assert.equal(pkg.icon, './icon.svg')
+  assert.ok(existsSync(join(ROOT, 'icon.svg')))
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.main, './lib/index.js')
   assert.equal(pkg.dependencies, undefined)
   assert.equal(pkg.devDependencies, undefined)
   assert.equal(pkg.optionalDependencies, undefined)
-  assert.equal(pkg.peerDependencies?.['@deepseek-ai/dsh'] !== undefined, true)
+  const dshRange = '>=0.1.5-alpha.1 <0.2.0 || >=0.2.0-0 <0.3.0 || >=0.3.0-rc.1 <0.4.0 || >=0.4.0-0 <0.5.0'
+  assert.equal(pkg.peerDependencies?.['@deepseek-ai/dsh'], dshRange)
+  assert.equal(pkg.engines?.dsh, dshRange)
   assert.ok(Array.isArray(pkg.files))
   for (const entry of ['lib', 'assets', 'client.js', 'icon.svg', 'cordis.patch.yml', 'README.md', 'LICENSE']) {
     assert.ok(pkg.files.includes(entry), 'files missing ' + entry)

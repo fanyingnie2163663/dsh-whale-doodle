@@ -12,7 +12,7 @@
 
 纯娱乐向 DeepSeek Harness（DSH）插件：不做严肃监控，不做复盘报表，只负责把「AI 今天点了哪里、拖了哪里、滚了哪里」画成一幅幅有纸面质感的蜡笔 / 水彩 / 粉笔 / 炭笔涂鸦。
 
-## 核心亮点（v0.2.0）
+## 核心亮点（v0.2.1）
 
 - **手绘美术馆画展墙**：暖米画纸点阵质感 + 深海蓝宝石配色（浅色 / 深色双主题自适应），每场会话一张真实迷你 Canvas 缩略画，带和纸胶带、3×3 构图流派、摸鱼评级徽章、游动里程与戳屏次数，点击画框直进画室；顶部支持引擎筛选、刷新与「馆藏特展 · 合体大作」。
 - **原创 4 表情 Q 版大肥鱼小画家 + 一键换装**：
@@ -31,11 +31,11 @@
 - **0 第三方依赖、0 构建**：后端纯 ESM（Node 20+ 原生 API），前端 `client.js` 为纯 ES2020 `React.createElement` 单文件 IIFE，无 JSX、无外链 CDN。
 - **零写盘、绝不改宿主配置**：无 `fs:write` 权限声明，不写 `~/.dsh`，不修改任何会话或宿主配置。
 - **零隐私泄露**：绝不读取或暴露桌面截图；打字与粘贴仅统计字符数，绝不保留明文；`POST /api/whale-doodle/critique` **仅在用户手动点击按钮后触发**，仅发送纯涂鸦画布图（不含桌面内容），并受鉴权、同源、`application/json`、600 KiB 限额、并发/冷却限流与 25s 超时保护。
-- **宽兼容 DSH 0.3.x**：`inject = []`，宿主服务按需探测、优雅降级，永不阻断宿主启动。
+- **宽兼容 DSH 0.3.x / 0.4.x**：`inject = []`，宿主服务按需探测、优雅降级，永不阻断宿主启动；支持 DSH 0.4 会话查询（`SessionRecord` / `SessionLogSnapshot` / 标题观察结果）、新版 CUA 协议（`normalized` / `deltaLinesY` / `moveBy` / `toggleMouse` / 字符串 `arguments` / 嵌套 `tool/result`）与深浅色主题实时同步（`body[data-ds-dark-theme]`）。
 
 ## 安装
 
-在 DeepSeek Harness（DSH 0.3+）中安装：
+在 DeepSeek Harness（DSH 0.3+ / 0.4+）中安装：
 
 ```bash
 dsh plugin add dsh-whale-doodle
@@ -69,8 +69,8 @@ node scripts/dev.cjs --emit-preview   # 重新生成 docs/ui-preview.html
 ## 验证与测试
 
 ```bash
-npm run verify   # 全量 21 文件语法检查 + 9 组单元测试（67 项）
-npm run smoke    # 隔离 $DSH_HOME 真实 DSH 0.3 端到端冒烟测试
+npm run verify   # 全量 21 文件语法检查 + 9 组单元测试（75 项）
+npm run smoke    # 隔离 $DSH_HOME 真实 DSH 0.3/0.4 端到端冒烟测试
 ```
 
 ## 许可证

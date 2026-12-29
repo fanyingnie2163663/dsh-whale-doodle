@@ -88,7 +88,7 @@ function assertDefaultSkinState(state, label) {
 
 test('client.js 在 Node 下可加载并导出测试对象', () => {
   assert.ok(E, '必须导出 __whaleDoodleTestExports')
-  assert.equal(E.version, '0.2.0')
+  assert.equal(E.version, '0.2.1')
   assert.equal(E.PANEL_ID, 'whale-doodle')
   assert.equal(E.SLOT_PANEL_LIST, 'sidebar.panellist')
   assert.equal(E.SLOT_MAIN, 'main')
@@ -107,7 +107,7 @@ test('v0.2 导出契约清单齐全', () => {
     'safeGetItem', 'safeSetItem', 'safeRemoveItem',
     'parseSkinState', 'loadSkinState', 'saveSkinState', 'resolveSkinId', 'resolveActiveSkin', 'builtinSkin',
     'parseCritiqueCache', 'trimCritiqueCache', 'loadCritiqueCache', 'saveCritiqueCache',
-    'fitWithin', 'exportDoodleDataUrl', 'readImageFileToDataUrl', 'postCritique'
+    'fitWithin', 'exportDoodleDataUrl', 'readImageFileToDataUrl', 'postCritique', 'readIsDark'
   ]
   const valueNames = [
     'version', 'PANEL_ID', 'SLOT_PANEL_LIST', 'SLOT_MAIN', 'API_BASE', 'THEMES', 'THEME_ORDER',
@@ -599,6 +599,108 @@ test('内置演示画廊几何信息与纯渲染视图', () => {
   assert.ok(studio.some((v) => v.props && v.props.className === 'wd-bar'))
 })
 
+/* ---------- DSH 0.4 主题同步 / 侧边栏图标自适应 ---------- */
+function fakeEl(attrs, classes, style) {
+  const a = attrs || {}
+  const c = classes || []
+  return {
+    getAttribute: (k) => (Object.prototype.hasOwnProperty.call(a, k) ? a[k] : null),
+    classList: { contains: (name) => c.indexOf(name) >= 0 },
+    style: style || {}
+  }
+}
+function loadWithDom(doc, win) {
+  const w = win || {}
+  const sandbox = { window: w, document: doc, console, Promise, Math, Object, Number, String, Array, Date, JSON, Set, Map, Error, RegExp }
+  sandbox.globalThis = sandbox
+  vm.createContext(sandbox)
+  vm.runInContext(SRC, sandbox, { filename: 'client.js' })
+  return w.__whaleDoodleTestExports
+}
+function readIsDarkIn(opts) {
+  const o = opts || {}
+  const doc = { body: o.body || null, documentElement: o.root || null }
+  const win = { matchMedia: () => ({ matches: !!o.systemDark }) }
+  return loadWithDom(doc, win).readIsDark()
+}
+
+test('STYLE_TEXT 覆盖 DSH 0.4 深色选择器并隔离显式浅色', () => {
+  const css = E.STYLE_TEXT
+  assert.ok(css.includes('body[data-ds-dark-theme]:not([data-ds-dark-theme="false"]) .wd-root'), '应覆盖 body[data-ds-dark-theme] 且排除 ="false"')
+  assert.ok(css.includes('body.dark .wd-root'), '应与 readIsDark 保持 body.dark 对称')
+  assert.ok(css.includes(':root[data-ds-theme-source="dark"] .wd-root'), '应覆盖 data-ds-theme-source=dark')
+  assert.ok(css.includes(':not([data-ds-theme-source="light"])'), '系统兜底应排除宿主显式浅色')
+  assert.ok(css.includes(':root[data-theme="dark"] .wd-root'), '应保留旧版 data-theme 兼容')
+  assert.ok(css.includes(':root.dark .wd-root'), '应保留旧版 .dark 兼容')
+  for (const sel of [
+    'body[data-ds-dark-theme]:not([data-ds-dark-theme="false"]) .wd-root .wd-chip-rank',
+    'body.dark .wd-root .wd-chip-rank',
+    'body[data-ds-dark-theme]:not([data-ds-dark-theme="false"]) .wd-root .wd-mosaic',
+    'body.dark .wd-root .wd-mosaic',
+    'body[data-ds-dark-theme]:not([data-ds-dark-theme="false"]) .wd-root .wd-seg .wd-pill[aria-pressed="true"]',
+    'body.dark .wd-root .wd-seg .wd-pill[aria-pressed="true"]',
+    'body[data-ds-dark-theme]:not([data-ds-dark-theme="false"]) .wd-nav-icon-active',
+    'body.dark .wd-nav-icon-active'
+  ]) {
+    assert.ok(css.includes(sel), '深色覆写缺少 ' + sel)
+  }
+  const media = css.slice(css.indexOf('@media (prefers-color-scheme:dark)'))
+  assert.ok(media.includes(':not([data-theme="light"])') && media.includes(':not(.light)'), '兜底应保留旧版浅色排除')
+})
+
+test('readIsDark 判定优先级（DSH 0.4 宿主 → 旧版宿主 → 系统）', () => {
+  assert.equal(E.readIsDark(), false, '无 document 时应安全降级为 false')
+
+  assert.equal(readIsDarkIn({ body: fakeEl({ 'data-ds-dark-theme': '' }), root: fakeEl({ 'data-ds-theme-source': 'light' }), systemDark: false }), true, 'body[data-ds-dark-theme] 优先')
+  assert.equal(readIsDarkIn({ body: fakeEl({ 'data-ds-dark-theme': 'false' }), root: fakeEl({ 'data-ds-theme-source': 'light' }), systemDark: false }), false, 'data-ds-dark-theme="false" 不应误判深色')
+  assert.equal(readIsDarkIn({ body: fakeEl({}, ['dark']), root: fakeEl({}), systemDark: false }), true, 'body.dark 兼容')
+  assert.equal(readIsDarkIn({ body: fakeEl({}), root: fakeEl({ 'data-ds-theme-source': 'light' }), systemDark: true }), false, '显式浅色应压过系统暗色')
+  assert.equal(readIsDarkIn({ body: fakeEl({}), root: fakeEl({ 'data-ds-theme-source': 'dark' }), systemDark: false }), true)
+  assert.equal(readIsDarkIn({ body: fakeEl({}), root: fakeEl({ 'data-ds-theme-source': 'system' }), systemDark: true }), true, 'system 应回退系统偏好')
+  assert.equal(readIsDarkIn({ body: fakeEl({}), root: fakeEl({ 'data-theme': 'dark' }), systemDark: false }), true)
+  assert.equal(readIsDarkIn({ body: fakeEl({}), root: fakeEl({ 'data-theme': 'light' }), systemDark: true }), false)
+  assert.equal(readIsDarkIn({ body: fakeEl({}), root: fakeEl({}, ['dark']), systemDark: false }), true)
+  assert.equal(readIsDarkIn({ body: fakeEl({}), root: fakeEl({}, [], { colorScheme: 'dark' }), systemDark: false }), true)
+  assert.equal(readIsDarkIn({ body: fakeEl({}), root: fakeEl({}, [], { colorScheme: 'light' }), systemDark: true }), false)
+  assert.equal(readIsDarkIn({ body: fakeEl({}), root: fakeEl({}), systemDark: true }), true)
+  assert.equal(readIsDarkIn({ body: fakeEl({}), root: fakeEl({}), systemDark: false }), false)
+  assert.equal(readIsDarkIn({ body: null, root: null, systemDark: true }), true, '无 body/root 时回退系统偏好')
+})
+
+test('侧边栏图标自适应 { size, active } 与无参兜底', () => {
+  const views = E.createViews(stubReact)
+  const render = (vnode) => vnode.type(vnode.props)
+
+  const on = views.Icon({ size: 16, active: true })
+  assert.equal(on.props.size, 16)
+  assert.equal(on.props.style.width, '16px')
+  assert.equal(on.props.style.height, '16px')
+  assert.equal(on.props.className, 'wd-nav-icon wd-nav-icon-active')
+  assert.ok(on.props.style.boxShadow, '激活态应有光晕提示')
+  assert.notEqual(on.props.style.border, '1px solid rgba(53,75,146,.22)', '激活态边框应更清晰')
+  const onImg = render(on)
+  assert.equal(onImg.props.width, 16)
+  assert.equal(onImg.props.height, 16)
+
+  const off = views.Icon({ size: 18, active: false })
+  assert.equal(off.props.size, 18)
+  assert.equal(off.props.className, 'wd-nav-icon')
+  assert.equal(off.props.style.width, '18px')
+  assert.equal(off.props.style.boxShadow, undefined, '非激活态不应有光晕')
+  assert.equal(render(off).props.width, 18)
+
+  const bare = views.Icon()
+  assert.equal(bare.props.size, 18, '无参调用应回退默认 18')
+  assert.equal(bare.props.style.width, '18px')
+  assert.equal(bare.props.style.boxShadow, undefined)
+  assert.equal(render(bare).props.height, 18)
+
+  assert.equal(views.Icon({ size: 999 }).props.size, 28, '超大尺寸应夹持到 28')
+  assert.equal(views.Icon({ size: 2 }).props.size, 14, '过小尺寸应夹持到 14')
+  assert.equal(views.Icon({ size: 'abc' }).props.size, 18, '非数值应回退默认')
+  assert.equal(views.Icon(null).props.size, 18, 'null props 应安全兜底')
+})
+
 test('宿主注册：sidebar.panellist + main 双槽位', () => {
   const win = {}
   let captured = null
@@ -620,4 +722,100 @@ test('宿主注册：sidebar.panellist + main 双槽位', () => {
   assert.equal(registered[0].r.descriptor.id, 'whale-doodle')
   assert.equal(registered[0].r.descriptor.label(), '肥鱼涂鸦')
   assert.equal(registered[1].r.descriptor.key, 'whale-doodle')
+})
+
+test('Page 实时深浅色同步：驱动 MutationObserver 与 matchMedia 监听及卸载清理', () => {
+  const attrsBody = {}
+  const attrsRoot = { 'data-ds-theme-source': 'light' }
+  const body = {
+    getAttribute: (k) => (Object.prototype.hasOwnProperty.call(attrsBody, k) ? attrsBody[k] : null),
+    classList: { contains: () => false }
+  }
+  const root = {
+    getAttribute: (k) => (Object.prototype.hasOwnProperty.call(attrsRoot, k) ? attrsRoot[k] : null),
+    classList: { contains: () => false },
+    style: {}
+  }
+  const doc = {
+    body,
+    documentElement: root,
+    head: { appendChild() {} },
+    querySelector: () => ({ id: 'existing-style' }),
+    createElement: () => ({ setAttribute() {}, textContent: '' })
+  }
+  const observed = []
+  let moCallback = null
+  let moDisconnected = 0
+  class FakeMO {
+    constructor(cb) { moCallback = cb }
+    observe(target, opts) { observed.push({ target, opts }) }
+    disconnect() { moDisconnected += 1 }
+  }
+  let mqlDark = false
+  let mqlListener = null
+  let mqlRemoved = 0
+  const fakeMql = {
+    get matches() { return mqlDark },
+    addEventListener(type, fn) { if (type === 'change') mqlListener = fn },
+    removeEventListener(type, fn) { if (type === 'change' && fn === mqlListener) mqlRemoved += 1 }
+  }
+  const win = {
+    matchMedia: () => fakeMql,
+    __WHALE_DEMO__: () => ({ ok: true, paintings: [], skins: [] })
+  }
+  const sandbox = {
+    window: win, document: doc, MutationObserver: FakeMO,
+    console, Promise, Math, Object, Number, String, Array, Date, JSON, Set, Map, Error, RegExp
+  }
+  sandbox.globalThis = sandbox
+  vm.createContext(sandbox)
+  vm.runInContext(SRC, sandbox, { filename: 'client.js' })
+
+  const stateValues = []
+  const stateSetters = []
+  const effects = []
+  const hookReact = {
+    createElement: stubReact.createElement,
+    useState(init) {
+      const idx = stateValues.length
+      stateValues.push(typeof init === 'function' ? init() : init)
+      const setter = (v) => { stateValues[idx] = typeof v === 'function' ? v(stateValues[idx]) : v }
+      stateSetters.push(setter)
+      return [stateValues[idx], setter]
+    },
+    useEffect(fn) { effects.push(fn) },
+    useLayoutEffect() {},
+    useRef: (v) => ({ current: v }),
+    useMemo: (fn) => fn(),
+    useCallback: (fn) => fn
+  }
+  const views = win.__whaleDoodleTestExports.createViews(hookReact)
+  views.Page()
+  // 运行全部挂载 effect，捕获 cleanup
+  const cleanups = effects.map((fn) => fn()).filter((c) => typeof c === 'function')
+  assert.equal(observed.length, 2, 'MutationObserver 应同时监听 documentElement 与 body')
+  assert.ok(observed.some((o) => o.target === root && o.opts.attributeFilter.includes('data-ds-theme-source')))
+  assert.ok(observed.some((o) => o.target === body && o.opts.attributeFilter.includes('data-ds-dark-theme')))
+  assert.equal(typeof moCallback, 'function')
+  assert.equal(typeof mqlListener, 'function')
+
+  // 定位 dark state 槽（初始化为 false，且由 moCallback 驱动更新）
+  const before = stateValues.slice()
+  attrsBody['data-ds-dark-theme'] = ''
+  moCallback()
+  const changedIdx = stateValues.findIndex((v, i) => before[i] === false && v === true)
+  assert.ok(changedIdx >= 0, 'body 加上 data-ds-dark-theme 后 MutationObserver 应将 dark 更新为 true')
+
+  delete attrsBody['data-ds-dark-theme']
+  moCallback()
+  assert.equal(stateValues[changedIdx], false, 'body 移除 data-ds-dark-theme 后应恢复 false')
+
+  attrsRoot['data-ds-theme-source'] = 'system'
+  mqlDark = true
+  mqlListener()
+  assert.equal(stateValues[changedIdx], true, 'system 模式下 matchMedia change 应同步更新为 true')
+
+  for (const c of cleanups) c()
+  assert.equal(moDisconnected, 1, '卸载时应 disconnect MutationObserver')
+  assert.equal(mqlRemoved, 1, '卸载时应移除 matchMedia change 监听')
 })

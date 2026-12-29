@@ -158,3 +158,162 @@ test('ego_* 浏览器引擎：整页滚动坐标稳健归一化且不越界', ()
   assert.equal(json.includes(SECRET), false)
   assert.equal(json.includes('attachmentId'), false)
 })
+
+test('官方 CUA：DSH 0.4 事件流（字符串 arguments、嵌套 message、subCallId 乱序、normalized、deltaLinesY、moveBy、新 method 与隐私）', () => {
+  const REASON_SECRET = 'REASON_SECRET_SHOULD_NOT_LEAK_42'
+  const IMG_SECRET = 'BASE64_IMG_SECRET_DO_NOT_LEAK'
+  const args = (obj) => JSON.stringify(obj)
+  const resultEvent = (t, callId, text, opts = {}) => ({
+    type: 'tool/result',
+    timestamp: ts(t),
+    data: {
+      turn: 1,
+      step: 1,
+      message: {
+        id: 'msg-' + callId,
+        role: 'tool',
+        toolCallId: callId,
+        content: opts.content !== undefined ? opts.content : text === undefined ? [] : [{ type: 'text', text }],
+        ...(opts.isError ? { isError: true } : {}),
+        source: 'cua',
+      },
+      ...(opts.error ? { error: opts.error } : {}),
+    },
+  })
+  const callEvent = (t, callId, method, params) => ({
+    type: 'tool/call',
+    timestamp: ts(t),
+    data: { turn: 1, step: 1, callId, name: 'cua', arguments: args({ method, params }) },
+  })
+  const events = [
+    callEvent(0, 'c-launch', 'launchApp', { appHandle: 'h1', appName: '画图' }),
+    resultEvent(50, 'c-launch', '{"appHandle":"h1","appName":"画图"}'),
+    callEvent(100, 'c-shot', 'screenshot', { windowId: 'w1', appHandle: 'h1' }),
+    resultEvent(150, 'c-shot', undefined, {
+      content: [
+        { type: 'text', text: '{"pixelWidth":2000,"pixelHeight":1000,"windowId":"w1","coordinateSpace":"screenshot-pixels"}' },
+        { type: 'image', attachmentId: 'att-dsh04-secret', data: 'data:image/png;base64,' + IMG_SECRET },
+      ],
+    }),
+    callEvent(200, 'c-mv1', 'mouseMove', { windowId: 'w1', moveBy: true, x: 200, y: 100 }),
+    resultEvent(220, 'c-mv1'),
+    callEvent(300, 'c-mv2', 'mouseMove', { windowId: 'w1', moveBy: true, x: -200, y: -250 }),
+    resultEvent(320, 'c-mv2'),
+    callEvent(400, 'c-click', 'click', { windowId: 'w1', normalized: true, x: 500, y: 250 }),
+    resultEvent(450, 'c-click', '{"ok":true}'),
+    callEvent(500, 'c-toggle', 'toggleMouse', { windowId: 'w1', button: 'left' }),
+    resultEvent(520, 'c-toggle'),
+    callEvent(600, 'c-scroll1', 'scroll', { windowId: 'w1', normalized: true, x: 500, y: 500, deltaLinesX: 0, deltaLinesY: 3 }),
+    resultEvent(620, 'c-scroll1'),
+    callEvent(700, 'c-scroll2', 'scroll', { windowId: 'w1', normalized: true, x: 500, y: 500, deltaLinesX: -2, deltaLinesY: -2 }),
+    resultEvent(720, 'c-scroll2'),
+    callEvent(750, 'c-scroll3', 'scroll', { windowId: 'w1', normalized: true, x: 500, y: 500, deltaLinesX: 4, deltaLinesY: 0 }),
+    resultEvent(770, 'c-scroll3'),
+    callEvent(800, 'c-key', 'pressKey', { key: 'r', modifiers: ['Ctrl', 'Shift'] }),
+    resultEvent(820, 'c-key'),
+    {
+      type: 'tool/ptc-dispatch-start', timestamp: ts(900),
+      data: { rootCallId: 'root-1', parentCallId: 'root-1', subCallId: 'sub-click-A', name: 'cua', arguments: args({ method: 'click', params: { windowId: 'w1', normalized: true, x: 200, y: 300 } }) },
+    },
+    {
+      type: 'tool/ptc-dispatch-start', timestamp: ts(1000),
+      data: { rootCallId: 'root-1', parentCallId: 'root-1', subCallId: 'sub-click-B', name: 'cua', arguments: args({ method: 'click', params: { windowId: 'w1', normalized: true, x: 800, y: 700 } }) },
+    },
+    {
+      type: 'tool/ptc-dispatch', timestamp: ts(1050),
+      data: { rootCallId: 'root-1', parentCallId: 'root-1', subCallId: 'sub-click-B', name: 'cua', content: [{ type: 'text', text: '{"ok":true}' }], isError: false },
+    },
+    {
+      type: 'tool/ptc-dispatch', timestamp: ts(1400),
+      data: { rootCallId: 'root-1', parentCallId: 'root-1', subCallId: 'sub-click-A', name: 'cua', content: [] },
+    },
+    callEvent(1500, 'c-type', 'typeText', { windowId: 'w1', text: SECRET }),
+    resultEvent(1550, 'c-type', JSON.stringify({ echo: SECRET })),
+    callEvent(1600, 'c-err', 'click', { windowId: 'w1', x: 10, y: 10 }),
+    resultEvent(1650, 'c-err', 'boom ' + REASON_SECRET, {
+      isError: true,
+      error: { name: 'UserActiveError', code: 'USER_ACTIVE', reason: REASON_SECRET },
+    }),
+    { type: 'tool/call', timestamp: ts(1700), data: { turn: 1, step: 9, callId: 'c-bad', name: 'cua', arguments: '{not valid json' } },
+    resultEvent(1720, 'c-bad'),
+    { type: 'tool/call', timestamp: ts(1750), data: { turn: 1, step: 10, callId: 'c-arr', name: 'cua', arguments: '[1,2,3]' } },
+    resultEvent(1770, 'c-arr'),
+  ]
+  const out = run(events, { id: 'dsh-04' })
+  const clickEvents = out.events.filter((e) => e.rawMethod === 'click')
+  const normalizedClick = clickEvents.find((e) => e.nx === 0.5 && e.ny === 0.25)
+  assert.ok(normalizedClick)
+  assert.equal(normalizedClick.kind, 'click')
+  const moves = out.events.filter((e) => e.rawMethod === 'mouseMove')
+  assert.equal(moves.length, 2)
+  assert.equal(moves[0].nx, 0.6)
+  assert.equal(moves[0].ny, 0.6)
+  assert.equal(moves[1].nx, 0.5)
+  assert.equal(moves[1].ny, 0.35)
+  const scrolls = out.events.filter((e) => e.rawMethod === 'scroll')
+  assert.equal(scrolls.length, 3)
+  assert.equal(scrolls[0].deltaX, 0)
+  assert.equal(scrolls[0].deltaY, 360)
+  assert.equal(scrolls[1].deltaX, -240)
+  assert.equal(scrolls[1].deltaY, -240)
+  assert.equal(scrolls[2].deltaX, 480)
+  assert.equal(scrolls[2].deltaY, 0)
+  assert.match(scrolls[2].caption, /往右横滑/)
+  const toggle = out.events.find((e) => e.rawMethod === 'toggleMouse')
+  assert.ok(toggle)
+  assert.equal(toggle.kind, 'click')
+  const key = out.events.find((e) => e.rawMethod === 'pressKey')
+  assert.ok(key)
+  assert.match(key.caption, /Ctrl\+Shift\+r/)
+  const subA = clickEvents.find((e) => e.nx === 0.2 && e.ny === 0.3)
+  const subB = clickEvents.find((e) => e.nx === 0.8 && e.ny === 0.7)
+  assert.ok(subA && subB)
+  assert.equal(subA.durationMs, 500)
+  assert.equal(subB.durationMs, 50)
+  const typed = out.events.find((e) => e.rawMethod === 'typeText')
+  assert.equal(typed.charCount, SECRET.length)
+  const failed = out.events.find((e) => e.errorCode === 'USER_ACTIVE')
+  assert.ok(failed)
+  assert.equal(failed.isError, true)
+  assert.equal(out.events.filter((e) => e.rawMethod === 'unknown').length, 2)
+  assert.equal(OFFICIAL_METHOD_KIND.toggleMouse, 'click')
+  assert.equal(OFFICIAL_METHOD_KIND.findApps, 'app')
+  assert.equal(OFFICIAL_METHOD_KIND.getState, 'a11y')
+  assert.equal(OFFICIAL_METHOD_KIND.listActions, 'a11y')
+  assert.equal(OFFICIAL_METHOD_KIND.getActionSchema, 'a11y')
+  assert.equal(OFFICIAL_METHOD_KIND.getCapabilities, 'other')
+  const json = JSON.stringify(out)
+  assert.equal(json.includes(SECRET), false)
+  assert.equal(json.includes(REASON_SECRET), false)
+  assert.equal(json.includes(IMG_SECRET), false)
+  assert.equal(json.includes('attachmentId'), false)
+  assert.equal(json.includes('att-dsh04'), false)
+  assert.equal(json.includes('base64'), false)
+})
+
+test('PTC 子调用同时携带根 callId 与 subCallId 时优先按 subCallId 精确配对', () => {
+  const events = [
+    {
+      type: 'tool/ptc-dispatch-start', timestamp: ts(100),
+      data: { callId: 'shared-root', rootCallId: 'shared-root', subCallId: 'sub-1', name: 'cua', arguments: JSON.stringify({ method: 'click', params: { windowId: 'w1', normalized: true, x: 100, y: 100 } }) },
+    },
+    {
+      type: 'tool/ptc-dispatch-start', timestamp: ts(200),
+      data: { callId: 'shared-root', rootCallId: 'shared-root', subCallId: 'sub-2', name: 'cua', arguments: JSON.stringify({ method: 'click', params: { windowId: 'w1', normalized: true, x: 900, y: 900 } }) },
+    },
+    {
+      type: 'tool/ptc-dispatch', timestamp: ts(240),
+      data: { callId: 'shared-root', rootCallId: 'shared-root', subCallId: 'sub-2', name: 'cua', content: [], isError: false },
+    },
+    {
+      type: 'tool/ptc-dispatch', timestamp: ts(700),
+      data: { callId: 'shared-root', rootCallId: 'shared-root', subCallId: 'sub-1', name: 'cua', content: [], isError: false },
+    },
+  ]
+  const out = run(events, { id: 'ptc-shared-root' })
+  const e1 = out.events.find((e) => e.nx === 0.1 && e.ny === 0.1)
+  const e2 = out.events.find((e) => e.nx === 0.9 && e.ny === 0.9)
+  assert.ok(e1 && e2)
+  assert.equal(e1.durationMs, 600)
+  assert.equal(e2.durationMs, 40)
+})

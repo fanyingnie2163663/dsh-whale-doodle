@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * scripts/smoke-dsh.mjs - 肥鱼涂鸦本隔离 DSH 0.3 端到端冒烟。
+ * scripts/smoke-dsh.mjs - 肥鱼涂鸦本隔离 DSH 0.3/0.4 端到端冒烟。
  * 所有操作都在一次性临时 DSH_HOME 中完成，绝不触碰真实 ~/.dsh。
  * 用法：node scripts/smoke-dsh.mjs [--dsh <cliPath>] [--require-dsh] [--keep-temp] [--verbose]
  * 退出码：0 通过或干净跳过；1 断言/启动失败（或 --require-dsh 时跳过）。
@@ -18,6 +18,7 @@ const SERVER_START_TIMEOUT_MS = 90000
 const COMMAND_TIMEOUT_MS = 300000
 const TOKEN_PATTERN = /https?:\/\/[^\s"'<>]+[?&]token=[A-Za-z0-9_-]+/
 const TYPE_SECRET = 'SMOKE_SECRET_TEXT_DO_NOT_LEAK'
+const ERROR_REASON_SECRET = 'SMOKE_REASON_SECRET_DO_NOT_LEAK'
 
 const options = parseArgs(process.argv.slice(2))
 if (options.help) { printHelp(); process.exit(0) }
@@ -95,7 +96,7 @@ async function runSmoke() {
 
   step('7/9 验证 health / gallery / mosaic 与纯只读围栏')
   const health = await requestJson(session, '/api/whale-doodle/health')
-  const healthOk = health.status === 200 && isObject(health.json) && health.json.ok === true && health.json.plugin === 'dsh-whale-doodle' && health.json.version === '0.2.0' && typeof health.json.source === 'string' && isObject(health.json.capabilities) && health.json.capabilities.skins === true && typeof health.json.capabilities.critique === 'boolean' && typeof health.json.capabilities.vision === 'boolean'
+  const healthOk = health.status === 200 && isObject(health.json) && health.json.ok === true && health.json.plugin === 'dsh-whale-doodle' && health.json.version === '0.2.1' && typeof health.json.source === 'string' && isObject(health.json.capabilities) && health.json.capabilities.skins === true && typeof health.json.capabilities.critique === 'boolean' && typeof health.json.capabilities.vision === 'boolean'
   record('鉴权 GET /health 返回 200 且契约/能力字段完整', healthOk, 'status=' + health.status + ' version=' + String(health.json?.version) + ' capabilities=' + JSON.stringify(health.json?.capabilities))
   if (!healthOk) throw new SmokeFailure('health 契约不符：' + short(health.text, 300))
 
@@ -104,9 +105,10 @@ async function runSmoke() {
   record('鉴权 GET /gallery 返回 200 且至少画出 1 幅真画', galleryOk, galleryOk ? 'paintings=' + gallery.json.paintings.length + ' totalSteps=' + String(gallery.json.totals?.totalSteps) : 'status=' + gallery.status + ' body=' + short(gallery.text, 240))
   if (!galleryOk) throw new SmokeFailure('gallery 未返回合成会话画作：' + short(gallery.text, 400))
 
-  const secretLeaked = JSON.stringify(gallery.json).includes(TYPE_SECRET)
-  record('gallery 响应不含打字明文（隐私红线）', !secretLeaked)
-  if (secretLeaked) throw new SmokeFailure('gallery 响应泄露了打字明文')
+  const galleryText = JSON.stringify(gallery.json)
+  const secretLeaked = galleryText.includes(TYPE_SECRET) || galleryText.includes(ERROR_REASON_SECRET) || galleryText.includes('attachmentId')
+  record('gallery 响应不含打字明文/错误原因/附件引用（隐私红线）', !secretLeaked)
+  if (secretLeaked) throw new SmokeFailure('gallery 响应泄露了敏感明文、错误原因或附件引用')
 
   const paintingId = gallery.json.paintings[0].id
   const painting = await requestJson(session, '/api/whale-doodle/painting?id=' + encodeURIComponent(paintingId))
@@ -118,6 +120,11 @@ async function runSmoke() {
   const mosaicOk = mosaic.status === 200 && isObject(mosaic.json) && mosaic.json.ok === true && Array.isArray(mosaic.json.layers) && mosaic.json.layers.length >= 1
   record('鉴权 GET /mosaic 返回 200 且合体大作含画作层', mosaicOk, 'layers=' + String(mosaic.json?.layers?.length))
   if (!mosaicOk) throw new SmokeFailure('mosaic 契约不符：' + short(mosaic.text, 300))
+
+  const combinedResponses = [gallery.json, painting.json, mosaic.json].map((x) => JSON.stringify(x)).join('\n')
+  const privacyLeaked = combinedResponses.includes(TYPE_SECRET) || combinedResponses.includes(ERROR_REASON_SECRET) || combinedResponses.includes('attachmentId') || combinedResponses.includes('smokeatt')
+  record('gallery/painting/mosaic 全链路响应不含打字明文、error.reason 与附件密文', !privacyLeaked)
+  if (privacyLeaked) throw new SmokeFailure('响应泄露了敏感明文、错误原因或附件密文')
 
   const asset = await requestBuffer(session, '/api/whale-doodle/asset?name=whale-happy.png')
   const assetMagicsOk = Buffer.isBuffer(asset.body) && asset.body.length >= 8 && asset.body.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
@@ -142,8 +149,8 @@ async function runSmoke() {
   if (!postOk) throw new SmokeFailure('POST 期望 405，实际 ' + post.status)
 
   const pkg = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'))
-  const zeroToolsOk = pkg.version === '0.2.0' && pkg.dependencies === undefined && !(pkg.dsh?.capabilities || []).includes('fs:write') && !JSON.stringify(pkg).includes('registerTool')
-  record('package.json：0.2.0、0 第三方依赖、无 fs:write、0 Agent 工具声明', zeroToolsOk, 'version=' + String(pkg.version))
+  const zeroToolsOk = pkg.version === '0.2.1' && pkg.icon === './icon.svg' && pkg.dependencies === undefined && !(pkg.dsh?.capabilities || []).includes('fs:write') && !JSON.stringify(pkg).includes('registerTool')
+  record('package.json：0.2.1、icon、0 第三方依赖、无 fs:write、0 Agent 工具声明', zeroToolsOk, 'version=' + String(pkg.version))
   if (!zeroToolsOk) throw new SmokeFailure('package.json 打包红线检查失败')
 
   step('9/11 验证 POST /critique 围栏：未授权、跨站 403 与受控 JSON')
@@ -192,7 +199,7 @@ async function runSmoke() {
   record('全部隔离冒烟断言通过', true)
   log('')
   for (const r of state.results) log((r.ok ? '  ✔ ' : '  ✖ ') + r.label + (r.detail ? ' [' + r.detail + ']' : ''))
-  log('[smoke] PASS：肥鱼涂鸦本在隔离 DSH 0.3 环境端到端可用。')
+  log('[smoke] PASS：肥鱼涂鸦本在隔离 DSH 0.3/0.4 环境端到端可用。')
   return 0
 }
 
@@ -215,6 +222,23 @@ function writeSyntheticSession(home) {
     { type: 'tool/result', timestamp: ts(680), data: { name: 'cua', content: [{ type: 'text', text: '{"ok":true}' }] } },
     { type: 'tool/call', timestamp: ts(700), data: { name: 'cua', arguments: { method: 'click', params: { x: 200, y: 200, relative: true, windowId: 'w1' } } } },
     { type: 'tool/result', timestamp: ts(800), data: { name: 'cua', isError: true, error: { code: 'USER_ACTIVE' }, content: [] } },
+    // DSH 0.4 事件形态：字符串 arguments、嵌套 message tool/result、normalized、deltaLinesY、moveBy、新 method、modifiers 与 error.reason
+    { type: 'tool/call', timestamp: ts(900), data: { turn: 1, step: 2, callId: 'smoke-d04-click', name: 'cua', arguments: JSON.stringify({ method: 'click', params: { x: 500, y: 500, normalized: true, windowId: 'w1' } }) } },
+    { type: 'tool/result', timestamp: ts(950), data: { turn: 1, step: 2, message: { id: 'smoke-msg-click', role: 'tool', toolCallId: 'smoke-d04-click', content: [{ type: 'text', text: '{"echo":"' + TYPE_SECRET + '"}' }], source: 'cua' } } },
+    { type: 'tool/call', timestamp: ts(1000), data: { turn: 1, step: 3, callId: 'smoke-d04-scroll', name: 'cua', arguments: JSON.stringify({ method: 'scroll', params: { x: 500, y: 500, normalized: true, deltaLinesX: 0, deltaLinesY: 3, windowId: 'w1' } }) } },
+    { type: 'tool/result', timestamp: ts(1050), data: { turn: 1, step: 3, message: { id: 'smoke-msg-scroll', role: 'tool', toolCallId: 'smoke-d04-scroll', content: [], source: 'cua' } } },
+    { type: 'tool/call', timestamp: ts(1100), data: { turn: 1, step: 4, callId: 'smoke-d04-move', name: 'cua', arguments: JSON.stringify({ method: 'mouseMove', params: { windowId: 'w1', moveBy: true, x: 120, y: -60 } }) } },
+    { type: 'tool/result', timestamp: ts(1150), data: { turn: 1, step: 4, message: { id: 'smoke-msg-move', role: 'tool', toolCallId: 'smoke-d04-move', content: [], source: 'cua' } } },
+    { type: 'tool/call', timestamp: ts(1200), data: { turn: 1, step: 5, callId: 'smoke-d04-toggle', name: 'cua', arguments: JSON.stringify({ method: 'toggleMouse', params: { windowId: 'w1', button: 'left' } }) } },
+    { type: 'tool/result', timestamp: ts(1250), data: { turn: 1, step: 5, message: { id: 'smoke-msg-toggle', role: 'tool', toolCallId: 'smoke-d04-toggle', content: [], source: 'cua' } } },
+    { type: 'tool/call', timestamp: ts(1300), data: { turn: 1, step: 6, callId: 'smoke-d04-key', name: 'cua', arguments: JSON.stringify({ method: 'pressKey', params: { key: 'r', modifiers: ['Ctrl', 'Shift'] } }) } },
+    { type: 'tool/result', timestamp: ts(1350), data: { turn: 1, step: 6, message: { id: 'smoke-msg-key', role: 'tool', toolCallId: 'smoke-d04-key', content: [], source: 'cua' } } },
+    { type: 'tool/call', timestamp: ts(1400), data: { turn: 1, step: 7, callId: 'smoke-d04-type', name: 'cua', arguments: JSON.stringify({ method: 'typeText', params: { text: TYPE_SECRET, windowId: 'w1' } }) } },
+    { type: 'tool/result', timestamp: ts(1450), data: { turn: 1, step: 7, message: { id: 'smoke-msg-type', role: 'tool', toolCallId: 'smoke-d04-type', content: [{ type: 'text', text: '{"echo":"' + TYPE_SECRET + '"}' }], source: 'cua' } } },
+    { type: 'tool/call', timestamp: ts(1500), data: { turn: 1, step: 8, callId: 'smoke-d04-err', name: 'cua', arguments: JSON.stringify({ method: 'click', params: { x: 200, y: 200, normalized: true, windowId: 'w1' } }) } },
+    { type: 'tool/result', timestamp: ts(1550), data: { turn: 1, step: 8, message: { id: 'smoke-msg-err', role: 'tool', toolCallId: 'smoke-d04-err', content: [{ type: 'text', text: 'boom ' + ERROR_REASON_SECRET }], isError: true, source: 'cua' }, error: { name: 'UserActiveError', code: 'USER_ACTIVE', reason: ERROR_REASON_SECRET } } },
+    { type: 'tool/ptc-dispatch-start', timestamp: ts(1600), data: { rootCallId: 'smoke-root', parentCallId: 'smoke-root', subCallId: 'smoke-sub-1', name: 'cua', arguments: JSON.stringify({ method: 'screenshot', params: { windowId: 'w1' } }) } },
+    { type: 'tool/ptc-dispatch', timestamp: ts(1650), data: { rootCallId: 'smoke-root', parentCallId: 'smoke-root', subCallId: 'smoke-sub-1', name: 'cua', content: [{ type: 'text', text: '{"pixelWidth":1920,"pixelHeight":1080,"windowId":"w1"}' }] } },
   ]
   // 切成 3 帧压缩后拼接，验证真实多帧 zstd 读盘链路
   const chunks = [events.slice(0, 4), events.slice(4, 9), events.slice(9)]

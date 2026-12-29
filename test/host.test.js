@@ -115,3 +115,64 @@ test('host 适配器：sessionQuery 为空时降级磁盘并记录 warning', asy
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('host 适配器：兼容 DSH 0.4 SessionRecord / SessionTitleObservationResult / SessionLogSnapshot', async () => {
+  const createdA = 1700000100000
+  const createdB = createdA + 10000
+  const titleUpdated = createdA + 60000
+  const snapshotEvents = [
+    { type: 'tool/call', timestamp: createdA + 100, data: { turn: 1, step: 1, callId: 'c1', name: 'cua', arguments: JSON.stringify({ method: 'click', params: { x: 1, y: 2 } }) } },
+  ]
+  let observationsArgs = null
+  const fakeCtx = {
+    get(name) {
+      if (name !== 'sessionQuery') return undefined
+      return {
+        async listSessions() {
+          return [
+            { header: { version: 4, id: 's4-a', createdAt: createdA, cwd: '/workspace/a', title: '' }, live: true, persisted: true },
+            { header: { version: 4, id: 's4-b', createdAt: createdB, cwd: '/workspace/b' }, live: false, persisted: true, formatStatus: 'ok' },
+          ]
+        },
+        async readTitleSnapshots(ids) {
+          observationsArgs = ids
+          return [
+            { sessionId: 's4-a', status: 'fulfilled', value: { session: { version: 4, id: 's4-a', createdAt: createdA }, title: { title: 'DSH 0.4 新标题', updatedAt: titleUpdated } } },
+            { sessionId: 's4-b', status: 'rejected', reason: new Error('missing title file') },
+          ]
+        },
+        async readSession(id) {
+          return {
+            session: { version: 4, id, createdAt: createdA, cwd: '/workspace/a' },
+            inheritedEventCount: 0,
+            events: id === 's4-a' ? snapshotEvents : [],
+          }
+        },
+      }
+    },
+  }
+  const host = createHostAdapter(fakeCtx, { home: join(tmpdir(), 'no-such-dsh-home-dsh04') })
+  const sessions = await host.listSessions()
+  assert.equal(host.source(), 'sessionQuery')
+  assert.equal(sessions.length, 2)
+  assert.deepEqual(observationsArgs, ['s4-a', 's4-b'])
+  const a = sessions.find((s) => s.id === 's4-a')
+  const b = sessions.find((s) => s.id === 's4-b')
+  assert.ok(a && b)
+  assert.equal(a.title, 'DSH 0.4 新标题')
+  assert.equal(a.createdAt, createdA)
+  assert.equal(a.updatedAt, titleUpdated)
+  assert.equal(a.workspace, '/workspace/a')
+  assert.equal(b.title, '')
+  assert.equal(b.workspace, '/workspace/b')
+  assert.equal(b.createdAt, createdB)
+  assert.equal(sessions[0].id, 's4-a')
+  const raw = await host.readSession('s4-a')
+  assert.equal(raw.events.length, 1)
+  assert.equal(raw.meta.id, 's4-a')
+  assert.equal(raw.meta.cwd, '/workspace/a')
+  assert.equal(raw.meta.workspace, '/workspace/a')
+  const snaps = await host.readTitleSnapshots(['s4-a', 's4-b'])
+  assert.equal(snaps.get('s4-a'), 'DSH 0.4 新标题')
+  assert.equal(snaps.has('s4-b'), false)
+})

@@ -5,7 +5,7 @@
 (function () {
   'use strict'
 
-  var VERSION = '0.2.0'
+  var VERSION = '0.2.1'
   var PANEL_ID = 'whale-doodle'
   var SLOT_PANEL_LIST = 'sidebar.panellist'
   var SLOT_MAIN = 'main'
@@ -472,14 +472,16 @@
     '--wd-shadow-sm:0 1px 2px rgba(43,39,34,.06),0 4px 12px rgba(43,39,34,.05);--wd-shadow-md:0 2px 6px rgba(43,39,34,.07),0 14px 32px rgba(43,39,34,.09);',
     'background-color:var(--wd-bg);background-image:radial-gradient(rgba(43,39,34,.055) 1px,transparent 1.2px);background-size:18px 18px;',
     'color:var(--wd-text);font-size:13px;line-height:1.55;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;}',
-    ':root[data-theme="dark"] .wd-root,:root.dark .wd-root{--wd-bg:#111420;--wd-card:#191d2d;--wd-surface:#141826;--wd-soft:rgba(108,155,255,.10);--wd-line:rgba(210,224,255,.11);--wd-line-strong:rgba(210,224,255,.20);--wd-text:#edf0fa;--wd-dim:#9aa3be;--wd-accent:#7aa6ff;--wd-accent-hover:#96bbff;--wd-accent-soft:rgba(122,166,255,.16);--wd-accent-btn:#3b6ae0;--wd-accent-btn-hover:#4d7bf0;--wd-track:rgba(122,166,255,.22);--wd-danger:#ff7b72;--wd-shadow-sm:0 1px 0 rgba(255,255,255,.04) inset,0 6px 16px rgba(4,8,20,.42);--wd-shadow-md:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px rgba(4,8,20,.55);}',
-    ':root[data-theme="dark"] .wd-root .wd-chip-rank,:root.dark .wd-root .wd-chip-rank{background:rgba(255,198,70,.16);color:#ffd978;border-color:rgba(255,217,120,.30);}',
-    ':root[data-theme="dark"] .wd-root .wd-seg .wd-pill[aria-pressed="true"],:root.dark .wd-root .wd-seg .wd-pill[aria-pressed="true"]{background:#27304b;color:#f4f7ff;border:1px solid rgba(122,166,255,.36);box-shadow:0 2px 6px rgba(0,0,0,.35);}',
-    ':root[data-theme="dark"] .wd-root .wd-mosaic,:root.dark .wd-root .wd-mosaic{background:linear-gradient(120deg,rgba(59,106,224,.24),rgba(22,30,64,.62) 56%,var(--wd-card) 92%);}',
-    '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not(.light) .wd-root{--wd-bg:#111420;--wd-card:#191d2d;--wd-surface:#141826;--wd-soft:rgba(108,155,255,.10);--wd-line:rgba(210,224,255,.11);--wd-line-strong:rgba(210,224,255,.20);--wd-text:#edf0fa;--wd-dim:#9aa3be;--wd-accent:#7aa6ff;--wd-accent-hover:#96bbff;--wd-accent-soft:rgba(122,166,255,.16);--wd-accent-btn:#3b6ae0;--wd-accent-btn-hover:#4d7bf0;--wd-track:rgba(122,166,255,.22);--wd-danger:#ff7b72;--wd-shadow-sm:0 1px 0 rgba(255,255,255,.04) inset,0 6px 16px rgba(4,8,20,.42);--wd-shadow-md:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px rgba(4,8,20,.55);}',
-    ':root:not([data-theme="light"]):not(.light) .wd-root .wd-chip-rank{background:rgba(255,198,70,.16);color:#ffd978;border-color:rgba(255,217,120,.30);}',
-    ':root:not([data-theme="light"]):not(.light) .wd-root .wd-seg .wd-pill[aria-pressed="true"]{background:#27304b;color:#f4f7ff;border:1px solid rgba(122,166,255,.36);box-shadow:0 2px 6px rgba(0,0,0,.35);}',
-    ':root:not([data-theme="light"]):not(.light) .wd-root .wd-mosaic{background:linear-gradient(120deg,rgba(59,106,224,.24),rgba(22,30,64,.62) 56%,var(--wd-card) 92%);}}',
+    'body[data-ds-dark-theme]:not([data-ds-dark-theme="false"]) .wd-root,body.dark .wd-root,:root[data-ds-theme-source="dark"] .wd-root,:root[data-theme="dark"] .wd-root,:root.dark .wd-root{--wd-bg:#111420;--wd-card:#191d2d;--wd-surface:#141826;--wd-soft:rgba(108,155,255,.10);--wd-line:rgba(210,224,255,.11);--wd-line-strong:rgba(210,224,255,.20);--wd-text:#edf0fa;--wd-dim:#9aa3be;--wd-accent:#7aa6ff;--wd-accent-hover:#96bbff;--wd-accent-soft:rgba(122,166,255,.16);--wd-accent-btn:#3b6ae0;--wd-accent-btn-hover:#4d7bf0;--wd-track:rgba(122,166,255,.22);--wd-danger:#ff7b72;--wd-shadow-sm:0 1px 0 rgba(255,255,255,.04) inset,0 6px 16px rgba(4,8,20,.42);--wd-shadow-md:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px rgba(4,8,20,.55);}',
+    'body[data-ds-dark-theme]:not([data-ds-dark-theme="false"]) .wd-root .wd-chip-rank,body.dark .wd-root .wd-chip-rank,:root[data-ds-theme-source="dark"] .wd-root .wd-chip-rank,:root[data-theme="dark"] .wd-root .wd-chip-rank,:root.dark .wd-root .wd-chip-rank{background:rgba(255,198,70,.16);color:#ffd978;border-color:rgba(255,217,120,.30);}',
+    'body[data-ds-dark-theme]:not([data-ds-dark-theme="false"]) .wd-root .wd-seg .wd-pill[aria-pressed="true"],body.dark .wd-root .wd-seg .wd-pill[aria-pressed="true"],:root[data-ds-theme-source="dark"] .wd-root .wd-seg .wd-pill[aria-pressed="true"],:root[data-theme="dark"] .wd-root .wd-seg .wd-pill[aria-pressed="true"],:root.dark .wd-root .wd-seg .wd-pill[aria-pressed="true"]{background:#27304b;color:#f4f7ff;border:1px solid rgba(122,166,255,.36);box-shadow:0 2px 6px rgba(0,0,0,.35);}',
+    'body[data-ds-dark-theme]:not([data-ds-dark-theme="false"]) .wd-root .wd-mosaic,body.dark .wd-root .wd-mosaic,:root[data-ds-theme-source="dark"] .wd-root .wd-mosaic,:root[data-theme="dark"] .wd-root .wd-mosaic,:root.dark .wd-root .wd-mosaic{background:linear-gradient(120deg,rgba(59,106,224,.24),rgba(22,30,64,.62) 56%,var(--wd-card) 92%);}',
+    'body[data-ds-dark-theme]:not([data-ds-dark-theme="false"]) .wd-nav-icon-active,body.dark .wd-nav-icon-active,:root[data-ds-theme-source="dark"] .wd-nav-icon-active,:root[data-theme="dark"] .wd-nav-icon-active,:root.dark .wd-nav-icon-active{border-color:#7aa6ff!important;box-shadow:0 0 0 2px rgba(122,166,255,.42)!important;}',
+    '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not(.light):not([data-ds-theme-source="light"]) .wd-root{--wd-bg:#111420;--wd-card:#191d2d;--wd-surface:#141826;--wd-soft:rgba(108,155,255,.10);--wd-line:rgba(210,224,255,.11);--wd-line-strong:rgba(210,224,255,.20);--wd-text:#edf0fa;--wd-dim:#9aa3be;--wd-accent:#7aa6ff;--wd-accent-hover:#96bbff;--wd-accent-soft:rgba(122,166,255,.16);--wd-accent-btn:#3b6ae0;--wd-accent-btn-hover:#4d7bf0;--wd-track:rgba(122,166,255,.22);--wd-danger:#ff7b72;--wd-shadow-sm:0 1px 0 rgba(255,255,255,.04) inset,0 6px 16px rgba(4,8,20,.42);--wd-shadow-md:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px rgba(4,8,20,.55);}',
+    ':root:not([data-theme="light"]):not(.light):not([data-ds-theme-source="light"]) .wd-root .wd-chip-rank{background:rgba(255,198,70,.16);color:#ffd978;border-color:rgba(255,217,120,.30);}',
+    ':root:not([data-theme="light"]):not(.light):not([data-ds-theme-source="light"]) .wd-root .wd-seg .wd-pill[aria-pressed="true"]{background:#27304b;color:#f4f7ff;border:1px solid rgba(122,166,255,.36);box-shadow:0 2px 6px rgba(0,0,0,.35);}',
+    ':root:not([data-theme="light"]):not(.light):not([data-ds-theme-source="light"]) .wd-root .wd-mosaic{background:linear-gradient(120deg,rgba(59,106,224,.24),rgba(22,30,64,.62) 56%,var(--wd-card) 92%);}',
+    ':root:not([data-theme="light"]):not(.light):not([data-ds-theme-source="light"]) .wd-nav-icon-active{border-color:#7aa6ff!important;box-shadow:0 0 0 2px rgba(122,166,255,.42)!important;}}',
     '.wd-root *{box-sizing:border-box;}',
     '.wd-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:0 0 auto;}',
     '.wd-brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;}',
@@ -587,6 +589,38 @@
     style.setAttribute(STYLE_MARKER, '1')
     style.textContent = STYLE_TEXT
     document.head.appendChild(style)
+  }
+
+  /** DSH 0.4 宿主深浅色判定：body[data-ds-dark-theme] 优先 → root 显式声明 → 回退系统偏好。 */
+  function readIsDark() {
+    if (typeof document === 'undefined') return false
+    var body = document.body || null
+    var root = document.documentElement || null
+    if (body) {
+      if (typeof body.getAttribute === 'function') {
+        var dsDark = body.getAttribute('data-ds-dark-theme')
+        if (dsDark !== null && String(dsDark).trim().toLowerCase() !== 'false') return true
+      }
+      if (body.classList && typeof body.classList.contains === 'function' && body.classList.contains('dark')) return true
+    }
+    if (root) {
+      if (typeof root.getAttribute === 'function') {
+        var source = root.getAttribute('data-ds-theme-source')
+        if (source === 'dark') return true
+        if (source === 'light') return false
+        var attr = root.getAttribute('data-theme')
+        if (attr === 'dark') return true
+        if (attr === 'light') return false
+      }
+      if (root.classList && typeof root.classList.contains === 'function') {
+        if (root.classList.contains('dark')) return true
+        if (root.classList.contains('light')) return false
+      }
+      var scheme = root.style && root.style.colorScheme ? String(root.style.colorScheme).trim().toLowerCase() : ''
+      if (scheme === 'dark') return true
+      if (scheme === 'light') return false
+    }
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && !!window.matchMedia('(prefers-color-scheme: dark)').matches
   }
 
   // ===================== 内置趣味演示画廊（离线兜底） =====================
@@ -1802,16 +1836,6 @@
       })
     }
 
-    function readIsDark() {
-      if (typeof document === 'undefined' || !document.documentElement) return false
-      var attr = document.documentElement.getAttribute('data-theme')
-      if (attr === 'dark') return true
-      if (attr === 'light') return false
-      if (document.documentElement.classList && document.documentElement.classList.contains('dark')) return true
-      if (document.documentElement.classList && document.documentElement.classList.contains('light')) return false
-      return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
-    }
-
     function Page() {
       var [view, setView] = useState('gallery')
       var [engine, setEngine] = useState('all')
@@ -1873,10 +1897,31 @@
       useEffect(function () {
         ensureStyle()
         setDark(readIsDark())
-        if (typeof MutationObserver !== 'function' || typeof document === 'undefined' || !document.documentElement) return undefined
-        var mo = new MutationObserver(function () { setDark(readIsDark()) })
-        mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] })
-        return function () { mo.disconnect() }
+        if (typeof document === 'undefined') return undefined
+        var sync = function () { setDark(readIsDark()) }
+        var observers = []
+        var mql = null
+        if (typeof MutationObserver === 'function') {
+          var mo = new MutationObserver(sync)
+          if (document.documentElement) mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-ds-theme-source', 'class', 'style'] })
+          if (document.body) mo.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'class'] })
+          observers.push(mo)
+        }
+        if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+          try { mql = window.matchMedia('(prefers-color-scheme: dark)') } catch (_) { mql = null }
+          if (mql) {
+            if (typeof mql.addEventListener === 'function') mql.addEventListener('change', sync)
+            else if (typeof mql.addListener === 'function') mql.addListener(sync)
+          }
+        }
+        return function () {
+          for (var i = 0; i < observers.length; i++) { try { observers[i].disconnect() } catch (_) { /* 宿主清理隔离 */ } }
+          observers.length = 0
+          if (mql) {
+            if (typeof mql.removeEventListener === 'function') mql.removeEventListener('change', sync)
+            else if (typeof mql.removeListener === 'function') mql.removeListener(sync)
+          }
+        }
       }, [])
 
       function load(eng, forceRefresh) {
@@ -1946,7 +1991,7 @@
           h('div', { className: 'wd-brand' },
             h(BubbleAvatar, { url: spriteFor(activeSkin, 'happy') || (API_BASE + 'asset?name=whale-happy.png'), emoji: '🐳', size: 24, className: 'wd-brand-icon' }),
             '肥鱼涂鸦本',
-            h('span', { className: 'wd-ver' }, 'v0.2')),
+            h('span', { className: 'wd-ver' }, 'v' + VERSION)),
           h('div', { className: 'wd-seg' }, ['all', 'desktop', 'browser'].map(function (e) {
             return h('button', { key: e, className: 'wd-pill', 'aria-pressed': engine === e ? 'true' : 'false', onClick: function () { setEngine(e) } },
               e === 'all' ? '全部' : (e === 'desktop' ? '桌面 CUA' : '浏览器'))
@@ -1985,12 +2030,27 @@
             }))) : null)
     }
 
-    function Icon() {
+    /** DSH 0.4 侧边栏图标槽位：接收 { size, active }（展开 16 / 收起 18），无参调用安全兜底。 */
+    function Icon(props) {
+      var p = props && typeof props === 'object' ? props : {}
+      var raw = Number(p.size)
+      var size = isFinite(raw) && raw > 0 ? Math.round(raw) : 18
+      if (size < 14) size = 14
+      if (size > 28) size = 28
+      var active = !!p.active
+      var px = size + 'px'
+      var style = {
+        width: px, height: px, borderRadius: '6px', objectFit: 'contain', background: '#faf5ea',
+        border: active ? '1px solid rgba(53,75,146,.62)' : '1px solid rgba(53,75,146,.22)',
+        display: 'block'
+      }
+      if (active) style.boxShadow = '0 0 0 2px rgba(53,75,146,.20)'
       return h(BubbleAvatar, {
         url: API_BASE + 'asset?name=whale-happy.png',
         emoji: '🐳',
-        size: 20,
-        style: { width: '20px', height: '20px', borderRadius: '6px', objectFit: 'contain', background: '#faf5ea', border: '1px solid rgba(53,75,146,.22)', display: 'block' }
+        size: size,
+        className: active ? 'wd-nav-icon wd-nav-icon-active' : 'wd-nav-icon',
+        style: style
       })
     }
     return { Page: Page, Icon: Icon, renderGallery: renderGallery, renderStudio: renderStudio }
@@ -2065,6 +2125,7 @@
 
   var TEST_EXPORTS = {
     version: VERSION,
+    readIsDark: readIsDark,
     PANEL_ID: PANEL_ID,
     SLOT_PANEL_LIST: SLOT_PANEL_LIST,
     SLOT_MAIN: SLOT_MAIN,

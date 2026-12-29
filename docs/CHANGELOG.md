@@ -1,5 +1,30 @@
 # 更新日志（CHANGELOG）
 
+## v0.2.1 — 2026-12-29
+
+DSH 0.4 兼容适配补丁版（向后兼容 DSH 0.2 / 0.3，0 第三方依赖与安全隐私红线不变）。
+
+### 适配与修复
+- **插件清单与版本兼容**：
+  - `engines.dsh` 与 `peerDependencies["@deepseek-ai/dsh"]` 扩展支持 `>=0.4.0-0 <0.5.0`（保留 `0.1.5+` / `0.2.x` / `0.3.x` 兼容）；
+  - `package.json` 补齐顶层 `"icon": "./icon.svg"` 标准图标声明；前后端版本同步升至 `0.2.1`。
+- **宿主会话直读双兼容（`lib/host.js`）**：
+  - 适配 DSH 0.4 `sessionQuery.listSessions()` 返回的嵌套 `header`（`SessionRecord`）、`readTitleSnapshots()` 返回的 `SessionTitleObservationResult[]`（支持 `fulfilled`/`rejected` 及最新标题时间戳）以及 `readSession()` 返回的 `SessionLogSnapshot`（`session` + `events`），避免切入新版存储后退回扫旧盘或漏画。
+- **电脑操控轨迹与日志格式双兼容（`lib/adapters.js`）**：
+  - 支持 DSH 0.4 `tool/call` 原始 JSON 字符串 `arguments` 安全解析、`tool/result` 嵌套 `data.message`（`toolCallId` / `content` / `isError`）与 `tool/ptc-dispatch*` 的 `subCallId` 乱序配对；
+  - 适配 `normalized: true` 千分比坐标、`scroll` 的 `deltaLinesX` / `deltaLinesY`（含横向滚动字幕与 `deltaX` 透传）、`mouseMove` 的 `moveBy: true` 相对位移累加（防止负位移缩到左上角）、`pressKey` 的 `modifiers` 组合以及新增 method（`toggleMouse` / `findApps` / `getState` / `listActions` / `getActionSchema` / `getCapabilities`）；
+  - 严守隐私红线：新增屏蔽 `tool/result` 中 `error.reason` 原始文本，确保零明文、零截图、零附件 ID 泄露。
+- **DSH 0.4 深浅色实时同步与侧边栏图标自适应（`client.js` & `scripts/dev.cjs`）**：
+  - 样式与 `readIsDark()` 全面适配 `body[data-ds-dark-theme]` 与 `:root[data-ds-theme-source]`，`MutationObserver` 同步监听 `document.body`、`document.documentElement` 与系统配色变更，且确保显式浅色不被系统暗色覆盖；
+  - 侧边栏 `Icon(props)` 响应 DSH 0.4 传入的 `{ size, active }`（展开 `16px` / 收起 `18px`，选中态带克制高亮边框，无参调用安全兜底）；
+  - 同步更新 `scripts/dev.cjs` 主题切换模拟与离线预览页 `docs/ui-preview.html`。
+
+### 质量与安全门禁
+- `node scripts/verify.cjs`：21 文件语法全绿 + **75/75 单元测试全通过**（含 PTC `subCallId` 优先级、`readSession` 时间戳不覆盖与 `Page` `MutationObserver`/`matchMedia` 实时主题同步回归用例）；
+- 隔离 `$DSH_HOME` 真实 DSH `0.4.0-rc.1` 端到端冒烟：11/11 步骤 · 27/27 断言全通过（`npm pack` 精确 18 文件，含 DSH 0.4 合成事件与 `error.reason` 隐私校验）；
+- 真实浏览器实渲染验收通过（含画室内原地实时切换浅/深色不重置画室、固定高度容器防坍缩与战报卡弹窗，0 控制台报错、0 网络失败）；
+- 双轮跨厂只读审查（MiniMax-M4 全量核查 + 内置只读研究代理前端与接缝异厂核查）确认 0 P0，全部 P1 已修复并复测核销。
+
 ## v0.2.0 — 2026-12-26
 
 首个公开发布版本（含完整 v0.2 三大升级、2 轮 UI 美术馆质感精修、V5 原创 4 表情立绘与新版应用图标）。

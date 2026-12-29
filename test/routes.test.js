@@ -69,7 +69,7 @@ test('八条精确路由：沿用 4 条只读 GET + 3 条皮肤 GET + 1 条受�
   assert.ok(routes.slice(0, 7).every((r) => r.method === 'GET'))
   assert.equal(routes[7].method, 'POST')
   assert.equal(PLUGIN_NAME, 'dsh-whale-doodle')
-  assert.equal(PLUGIN_VERSION, '0.2.0')
+  assert.equal(PLUGIN_VERSION, '0.2.1')
 })
 
 test('health 返回契约字段', async () => {
@@ -78,7 +78,7 @@ test('health 返回契约字段', async () => {
   assert.equal(res.status, 200)
   assert.equal(res.json.ok, true)
   assert.equal(res.json.plugin, 'dsh-whale-doodle')
-  assert.equal(res.json.version, '0.2.0')
+  assert.equal(res.json.version, '0.2.1')
   assert.equal(res.json.source, 'sessionQuery')
   assert.deepEqual(res.json.capabilities, { skins: true, critique: false, vision: false })
   assert.ok(Array.isArray(res.json.warnings))
@@ -278,4 +278,31 @@ test('POST /critique：受控校验与无模型 503 不崩溃', async () => {
   const demo = await route.handler({ paintingId: 'demo-1', persona: 'slacker', summary: { steps: 4, clicks: 2 } })
   assert.equal(demo.status, 503)
   assert.equal(demo.json.ok, false)
+})
+
+test('readSession 缺少 updatedAt 时不覆盖 listSessions 标题快照时间戳', async () => {
+  const created = 1700000100000
+  const titleUpdated = created + 90000
+  const host = {
+    source: () => 'sessionQuery',
+    warnings: () => [],
+    async listSessions() {
+      return [{ id: 's-ts', title: '标题时间保留', createdAt: created, updatedAt: titleUpdated }]
+    },
+    async readSession(id) {
+      return {
+        meta: { id, createdAt: created },
+        events: [
+          { type: 'tool/call', timestamp: created + 10, data: { callId: 'c1', name: 'cua', arguments: JSON.stringify({ method: 'click', params: { x: 500, y: 500, normalized: true } }) } },
+          { type: 'tool/result', timestamp: created + 30, data: { message: { toolCallId: 'c1', content: [] } } },
+        ],
+      }
+    },
+  }
+  const routes = createRoutes({ host, now: () => created + 500000, ttlMs: 15000 })
+  const gallery = await routes.find((r) => r.path === '/api/whale-doodle/gallery').handler({})
+  assert.equal(gallery.status, 200)
+  assert.equal(gallery.json.paintings.length, 1)
+  assert.equal(gallery.json.paintings[0].createdAt, created)
+  assert.equal(gallery.json.paintings[0].sessionTitle, '标题时间保留')
 })
